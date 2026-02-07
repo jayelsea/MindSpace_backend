@@ -88,7 +88,9 @@ class TemaCreateSerializer(serializers.ModelSerializer):
         request = self.context.get('request')
         if request and hasattr(request, 'user'):
             if value.usuario != request.user:
-                raise serializers.ValidationError("No tienes permiso para crear temas en esta materia.")
+                raise serializers.ValidationError(
+                    f"No tienes permiso para crear temas en esta materia. Usuario de la materia: {value.usuario}, usuario autenticado: {request.user}."
+                )
         return value
 
 

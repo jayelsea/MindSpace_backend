@@ -109,6 +109,7 @@ class ApunteListSerializer(serializers.ModelSerializer):
         fields = [
             'id',
             'titulo',
+            'contenido',
             'tema',
             'tema_titulo',
             'materia_nombre',

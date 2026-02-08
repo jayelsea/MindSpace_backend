@@ -14,6 +14,60 @@ from utils.ai_service import ai_service
 class TemaViewSet(viewsets.ModelViewSet):
     """
     ViewSet para CRUD completo de Temas
+    ...existing code...
+    """
+    permission_classes = [IsAuthenticated]
+
+    # ...existing methods...
+
+    @action(detail=True, methods=['post'])
+    def fichas(self, request, pk=None):
+        """
+        Generar 5 fichas de estudio relevantes del tema usando IA
+        POST /api/temas/{id}/fichas/
+        """
+        if not settings.DEEPSEEK_API_KEY:
+            return Response(
+                {'error': 'La funcionalidad de IA no está configurada. Agrega DEEPSEEK_API_KEY al archivo .env'},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE
+            )
+
+        tema = self.get_object()
+        try:
+            # Usar título, descripción y contenido del tema
+            fichas = ai_service.generar_fichas_estudio(
+                titulo=tema.titulo,
+                contenido=(tema.descripcion or "") + "\n" + (tema.contenido or "")
+            )
+            # Limitar a 5 fichas
+            fichas = fichas[:5]
+            return Response({
+                'fichas': fichas,
+                'total_fichas': len(fichas),
+                'tema_id': tema.id,
+                'tema_titulo': tema.titulo
+            })
+        except Exception as e:
+            return Response(
+                {'error': f'Error al generar fichas: {str(e)}'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+from rest_framework import viewsets, status
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.decorators import action
+from django.shortcuts import get_object_or_404
+from django.conf import settings
+
+from .models import Tema
+from .serializers import TemaSerializer, TemaCreateSerializer, TemaListSerializer
+from materias.models import Materia
+from utils.ai_service import ai_service
+
+
+class TemaViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet para CRUD completo de Temas
     
     GET /api/temas/ - Listar temas del usuario
     GET /api/temas/?materia_id=1 - Listar temas de una materia específica

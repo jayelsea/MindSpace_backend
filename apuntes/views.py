@@ -265,30 +265,35 @@ class ApunteViewSet(viewsets.ModelViewSet):
         POST /api/apuntes/{id}/resumen/
         """
         # Verificar que la API key esté configurada
-        if not settings.OPENAI_API_KEY:
+        if not settings.DEEPSEEK_API_KEY:
             return Response(
-                {'error': 'La funcionalidad de IA no está configurada. Agrega OPENAI_API_KEY al archivo .env'},
+                {'error': 'La funcionalidad de IA no está configurada. Agrega DEEPSEEK_API_KEY al archivo .env'},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
-        
+
         apunte = self.get_object()
-        
+
         try:
             # Generar resumen usando el servicio de IA
             resumen = ai_service.generar_resumen(
                 titulo=apunte.titulo,
                 contenido=apunte.contenido
             )
-            
+
             return Response({
                 'resumen': resumen,
                 'apunte_id': apunte.id,
                 'apunte_titulo': apunte.titulo
             })
-        
+
         except Exception as e:
+            import traceback
+            tb = traceback.format_exc()
             return Response(
-                {'error': f'Error al generar resumen: {str(e)}'},
+                {
+                    'error': f'Error al generar resumen: {str(e)}',
+                    'traceback': tb
+                },
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
     
@@ -299,9 +304,9 @@ class ApunteViewSet(viewsets.ModelViewSet):
         POST /api/apuntes/{id}/fichas/
         """
         # Verificar que la API key esté configurada
-        if not settings.OPENAI_API_KEY:
+        if not settings.DEEPSEEK_API_KEY:
             return Response(
-                {'error': 'La funcionalidad de IA no está configurada. Agrega OPENAI_API_KEY al archivo .env'},
+                {'error': 'La funcionalidad de IA no está configurada. Agrega DEEPSEEK_API_KEY al archivo .env'},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
         

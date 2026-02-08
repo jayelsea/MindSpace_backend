@@ -228,9 +228,9 @@ class TemaViewSet(viewsets.ModelViewSet):
         Devuelve una estructura jerárquica basada en el tema y sus apuntes
         """
         # Verificar que la API key esté configurada
-        if not settings.OPENAI_API_KEY:
+        if not settings.DEEPSEEK_API_KEY:
             return Response(
-                {'error': 'La funcionalidad de IA no está configurada. Agrega OPENAI_API_KEY al archivo .env'},
+                {'error': 'La funcionalidad de IA no está configurada. Agrega DEEPSEEK_API_KEY al archivo .env'},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE
             )
         

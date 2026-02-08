@@ -1,29 +1,58 @@
+class AIService:
+    """Servicio para interactuar con DeepSeek API"""
+    def __init__(self):
+        self.api_key = settings.DEEPSEEK_API_KEY
+        self.model = settings.DEEPSEEK_MODEL
+
+    def investigar_tema_y_puntos_clave(self, tema_titulo: str, tema_descripcion: str, apunte_titulo: str, apunte_contenido: str) -> str:
+        """
+        Investiga sobre el tema y extrae puntos clave del apunte
+        Args:
+            tema_titulo: Título del tema
+            tema_descripcion: Descripción del tema
+            apunte_titulo: Título del apunte
+            apunte_contenido: Contenido del apunte
+        Returns:
+            str: Investigación generada
+        """
+        system_prompt = """Eres un asistente académico experto en investigación. Tu tarea es investigar a fondo el tema proporcionado y extraer puntos clave relevantes del apunte. Proporciona información adicional, contexto, ejemplos y recursos útiles si es posible. Presenta la información de forma clara y estructurada, usando negritas para los conceptos importantes (usa *asteriscos* para marcar negrita)."""
+        user_prompt = f"""
+        Investiga sobre el siguiente tema académico y extrae los puntos clave del apunte. Amplía la información con contexto relevante, ejemplos y recursos si es posible.
+        
+        Tema: {tema_titulo}
+        Descripción del tema: {tema_descripcion}
+        
+        Apunte: {apunte_titulo}
+        Contenido del apunte:
+        {apunte_contenido}
+        
+        Responde en español, de forma clara y estructurada.
+        """
+        return self._call_api(system_prompt, user_prompt)
 """
 Servicio de IA para funcionalidades inteligentes
-Usando OpenAI API para generar resúmenes, fichas y mapas mentales
+Usando DeepSeek API para generar resúmenes, fichas y mapas mentales
 """
 
-from openai import OpenAI
+import requests
 from django.conf import settings
 import json
 
 
 class AIService:
-    """Servicio para interactuar con OpenAI API"""
-    
+    """Servicio para interactuar con DeepSeek API"""
     def __init__(self):
-        self.client = OpenAI(api_key=settings.OPENAI_API_KEY)
-        self.model = settings.OPENAI_MODEL
+        self.api_key = settings.DEEPSEEK_API_KEY
+        self.model = settings.DEEPSEEK_MODEL
+        self.endpoint = "https://api.deepseek.com/v1/chat/completions"
     
     def _call_api(self, system_prompt: str, user_prompt: str, response_format: dict = None) -> str:
         """
-        Método privado para llamar a la API de OpenAI
-        
+        Método privado para llamar a la API de DeepSeek
         Args:
             system_prompt: Instrucciones del sistema
             user_prompt: Prompt del usuario
             response_format: Formato de respuesta JSON (opcional)
-        
         Returns:
             str: Respuesta de la API
         """
@@ -32,21 +61,29 @@ class AIService:
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt}
             ]
-            
-            kwargs = {
+            payload = {
                 "model": self.model,
                 "messages": messages,
                 "temperature": 0.7,
             }
-            
             if response_format:
-                kwargs["response_format"] = response_format
-            
-            response = self.client.chat.completions.create(**kwargs)
-            return response.choices[0].message.content
-        
+                payload["response_format"] = response_format
+            headers = {
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json"
+            }
+            resp = requests.post(self.endpoint, json=payload, headers=headers)
+            # Logging para depuración
+            print("DeepSeek API status:", resp.status_code)
+            print("DeepSeek API response:", resp.text)
+            resp.raise_for_status()
+            try:
+                data = resp.json()
+            except Exception as json_err:
+                raise Exception(f"Error al parsear JSON de DeepSeek: {resp.text}")
+            return data["choices"][0]["message"]["content"]
         except Exception as e:
-            raise Exception(f"Error al llamar a la API de OpenAI: {str(e)}")
+            raise Exception(f"Error al llamar a la API de DeepSeek: {str(e)}")
     
     def generar_resumen(self, titulo: str, contenido: str) -> str:
         """
